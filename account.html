@@ -137,6 +137,142 @@
   </div>
 </header>
 
+<style>body.eboxOn{background:#020610;margin:0}body.eboxOn>header,body.eboxOn:not(.profile)>main{display:none}body.eboxOn.profile main{padding-bottom:100px}</style>
+<script>
+function parseM3U(text) {
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+  const result = [];
+  let info = "";
+
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+
+    if (line.startsWith("#EXTINF:")) {
+      info = line;
+      continue;
+    }
+
+    if (line.startsWith("#")) continue;
+
+    if (info) {
+      const comma = info.indexOf(",");
+      const title = comma >= 0 ? info.slice(comma + 1).trim() : "";
+      const logoMatch = info.match(/tvg-logo="([^"]*)"/i);
+      const nameMatch = info.match(/tvg-name="([^"]*)"/i);
+      result.push({
+        name: title || (nameMatch ? nameMatch[1] : "Unknown channel"),
+        logo: logoMatch ? logoMatch[1] : "",
+        url: line
+      });
+      info = "";
+    }
+  }
+  return result;
+}
+
+
+let closeEbox=()=>{};
+function openEbox(user,subscription){
+closeEbox();
+const host=document.createElement('div');
+document.body.prepend(host);document.body.classList.add('eboxOn');
+const root=host.attachShadow({mode:'open'});
+root.innerHTML=`
+<style>
+:host{display:block;background:#020610;color:#f9fbff;font:16px Arial,sans-serif;--c:#03eff5;--p:max(4vw,calc((100vw - 1480px)/2))}
+*{box-sizing:border-box}button,a,input{color:inherit;background:none;border:0;text-decoration:none;font:inherit;cursor:pointer;padding:0}button:hover,a:hover,.on{color:var(--c)}button:focus-visible,a:focus-visible{outline:2px solid cyan}
+header,nav,.flex,.brand,.line{display:flex;align-items:center;gap:18px}header{padding:0 var(--p);height:72px;border-bottom:1px solid #162435;justify-content:space-between}.brand{font-weight:900;font-size:30px;gap:8px}.brand b{background:linear-gradient(120deg,#ff3615,#d40015);clip-path:polygon(0 0,100% 50%,0 100%);width:43px;padding:7px 4px;font-size:22px}nav{gap:3vw;font-weight:bold}nav>*{height:70px;display:grid;place-items:center;position:relative}nav .on:after{content:"";position:absolute;bottom:3px;background:var(--c);height:4px;width:100%;border-radius:8px}svg{width:23px;height:23px;vertical-align:middle}nav svg{display:none}#me{display:flex;align-items:center;gap:10px}#me b{display:grid;place-items:center;width:34px;height:34px;background:var(--c);color:#011525;border-radius:50%}#me span{max-width:12vw;overflow:hidden;text-overflow:ellipsis}
+article{background:linear-gradient(90deg,#010611 0%,#010611dc 20%,transparent 68%),url(ebox-stadium.webp) right 30%/cover no-repeat;min-height:clamp(340px,28vw,530px);display:flex;flex-direction:column;align-items:start;justify-content:center;padding:28px var(--p);border-bottom:1px solid #152533}
+#tag{background:#eb1431;padding:5px 10px;border-radius:6px;font-size:13px;font-weight:800;letter-spacing:1px}h1{font-size:clamp(32px,3.6vw,70px);letter-spacing:-.045em;margin:16px 0 5px;max-width:56%;line-height:1.07}em{color:var(--c);font-style:normal}#desc{color:#d0dbe9;max-width:52%;font-size:18px}#score{margin:16px 0 24px;font-size:21px;color:var(--c);font-weight:bold;max-width:55%}.pill{display:inline-block;border:1px solid #cce6f5;border-radius:40px;padding:14px 26px;font-weight:700}.primary,.primary:hover{color:#03101a;background:var(--c);border-color:var(--c)}.primary:hover{filter:brightness(1.15)}
+section{padding:0 var(--p) 42px}.line{justify-content:space-between;margin:22px 0 12px}h2{margin:0;font-size:23px;letter-spacing:-.5px}.line a,.line button{color:var(--c);font-size:15px}.row{display:flex;gap:13px;overflow:auto;scrollbar-width:none;padding:3px;scroll-snap-type:x proximity}.tile,.card{background:linear-gradient(145deg,#172839,#04101f);border:1px solid #20364d;border-radius:14px;flex:0 0 calc((100% - 78px)/7);height:clamp(100px,8vw,154px);display:grid;place-items:center;scroll-snap-align:start;font-weight:700;padding:10px;overflow:hidden}.tile:hover,.card:hover{border-color:var(--c)}.tile img{width:100%;height:65px;object-fit:contain}.tile small{font-size:12px}.card{flex-basis:calc((100% - 39px)/4);height:auto;min-height:136px;text-align:left;justify-items:start;padding:18px;gap:8px}.card img{height:48px;max-width:100%;object-fit:contain}.card small,p{color:#a9bdd2;line-height:1.5}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));overflow:visible}input{width:100%;border:1px solid #294159;background:#111d30;border-radius:12px;padding:15px;cursor:text}dialog{background:#091424;color:white;border:1px solid #224359;border-radius:20px;width:min(420px,92%);padding:25px}dialog::backdrop{background:#000b}dialog button{float:right;font-size:24px}strong{display:block;margin-top:12px} [hidden]{display:none!important}
+@media(max-width:800px){
+header{height:60px}.brand{font-size:24px}.brand b{font-size:18px;width:35px}#me span{display:none}nav{position:fixed;bottom:0;left:0;right:0;background:#030812fa;z-index:10;justify-content:space-around;border-top:1px solid #193046;gap:0;padding-bottom:env(safe-area-inset-bottom)}nav>*{font-size:12px;height:66px;width:20%;align-content:center;gap:5px}nav svg{display:block}nav .on:after{width:40%}
+article{background-position:64% center;background-image:linear-gradient(90deg,#010611ed,transparent 92%),linear-gradient(0deg,#020610,transparent 50%),url(ebox-stadium.webp);min-height:300px;padding-block:22px}h1{font-size:clamp(28px,7vw,40px);max-width:63%}#desc{font-size:15px}#score{font-size:16px;max-width:88%}.pill{padding:12px 17px;font-size:14px}.flex{gap:12px}section{padding-bottom:95px}h2{font-size:20px}.tile{flex-basis:29%;height:85px}.tile img{height:45px}.row{gap:9px}.card{flex-basis:48%;padding:12px;font-size:14px}.grid{grid-template-columns:repeat(3,1fr)}.line a,.line button{font-size:13px}}
+</style>
+<header><a class="brand" href="index.html"><b>E</b>Ebox</a><nav><button class="on">Home</button><a href="live-tv.html">Live TV</a><button>Movies</button><button>Series</button><button>Sports</button></nav>
+<div class="flex"><button id="find" aria-label="Search"></button><button id="bell" aria-label="Notifications"></button><button id="me"><b></b><span></span></button></div></header>
+<div id="page"></div><dialog><button aria-label="Close">×</button><h2></h2><p></p><a class="pill primary">Download APK</a></dialog>`;
+const q=s=>root.querySelector(s),page=q('#page'),nav=[...root.querySelectorAll('nav>*')],dialog=q('dialog');
+const paths=['M3 10L12 3L21 10V21H15V14H9V21H3Z','M2 6H22V19H2ZM8 22H16M8 2L12 6L16 2','M3 5H21V21H3ZM3 10H21M8 5L5 10M14 5L11 10M20 5L17 10','M2 8L12 3L22 8L12 13ZM2 12L12 17L22 12M2 16L12 21L22 16','M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M2 12H22M12 2V22M5 5Q12 12 5 19M19 5Q12 12 19 19','M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L22 22','M4 18H20L18 14V9A6 6 0 0 0 6 9V14ZM10 21H14'];
+[...nav,q('#find'),q('#bell')].forEach((el,i)=>el.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>'));
+const name=$('accountUsername').textContent,key='eboxRecent:'+name;
+q('#me b').textContent=name[0]?.toUpperCase()||'E';q('#me span').textContent=name;
+const active=user.role==='admin'||String(subscription.subscription_status||user.subscription_status||subscription.status).toLowerCase()==='active';
+const profile=()=>{page.hidden=true;document.body.classList.add('profile');nav[0].classList.remove('on');scrollTo(0,0)};
+q('#me').onclick=profile;
+function notice(title,msg,download=false){
+q('dialog h2').textContent=title;q('dialog p').textContent=msg;q('dialog a').hidden=!download;q('dialog a').href='https://github.com/sabbirahmed6781-create/ebox-website/releases/latest/download/app-release.apk';dialog.showModal()}
+q('dialog button').onclick=()=>dialog.close();
+q('#bell').onclick=()=>notice('Subscription • '+$('subscriptionStatus').textContent,'Expires: '+$('subscriptionExpiry').textContent+' • '+$('subscriptionNote').textContent);
+for(const i of [2,3])nav[i].onclick=()=>notice(i===2?'Movies':'Series','Open the Ebox Android app to browse and watch this collection.',true);
+let channels=[],fav=new Set(),games=[],mode='home',timer,loading=true;
+closeEbox=()=>{clearInterval(timer);host.remove();document.body.classList.remove('eboxOn','profile')};
+if(!active){nav[0].onclick=profile;q('#find').onclick=nav[4].onclick=()=>notice('Subscription','An active subscription is required.');profile();return}
+function node(parent,tag,text,cls=''){const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el}
+function cards(parent,list,big=false){
+parent.replaceChildren();
+if(!list.length)node(parent,'p',loading?'Loading…':'No matching channels.');
+for(const c of list){
+const el=node(parent,'a','',big?'card':'tile');el.href='live-tv.html?station='+encodeURIComponent(c.name);el.title=c.name;
+if(c.logo.startsWith('https://')){const im=node(el,'img','');im.loading='lazy';im.alt='';im.onerror=()=>im.remove();im.src=c.logo}
+node(el,big?'b':'small',c.name);if(big)node(el,'small','▶  Watch live')
+}}
+function scores(){
+const box=q('#games');if(!box)return;
+box.replaceChildren();
+for(const g of games){const el=node(box,'div','','card');node(el,'em',g.status);node(el,'b',g.title);node(el,'small',g.score)}
+if(!games.length)node(box,'p','Scores unavailable • ESPN');
+const first=games.find(g=>g.live&&g.cricket);
+if(first&&q('article')){q('#tag').textContent='● LIVE SCORE';q('h1').textContent=first.title;q('#desc').textContent='Cricket • ESPN';q('#score').textContent=first.score}
+}
+function show(which){
+mode=which;page.hidden=false;document.body.classList.remove('profile');nav[0].classList.toggle('on',which==='home');nav[4].classList.toggle('on',which==='sports');
+page.replaceChildren();scrollTo(0,0);
+const sports=channels.filter(c=>/sport|cricket|football|willow|eurosport|ten [123]/i.test(c.name));
+if(which==='home'){
+page.innerHTML='<article><span id="tag">● LIVE TV</span><h1>Live <em>Sports</em></h1><div id="desc">Cricket &amp; Football</div><div id="score">Ebox Sports Zone</div><div class="flex"><button class="pill primary">▶  Sports TV</button><button class="pill" id="list">☆  My List</button></div></article>';
+q('.primary').onclick=()=>show('sports');q('#list').onclick=()=>show('list')
+}
+const sec=node(page,'section','');
+function row(title,action,fn){const line=node(sec,'div','','line');node(line,'h2',title);if(action)node(line,'button',action).onclick=fn;return node(sec,'div','','row')}
+function matches(){row('Live scores','Refresh ↻',feed).id='games';scores()}
+if(which==='home'){
+const top=['G TV','A Sports','Channel I','ATN Bangla','Somoy TV','Jamuna TV','BTV National'].map(n=>channels.find(c=>c.name===n)).filter(Boolean);
+cards(row('🔴 Live TV','View all ›',()=>show('all')),[...new Set([...top,...channels])].slice(0,14));
+let recent=[];try{recent=JSON.parse(localStorage.getItem(key)||'[]').map(n=>channels.find(c=>c.name===n)).filter(Boolean)}catch{}
+if(recent.length)cards(row('Recently watched'),recent,true);
+if(fav.size)cards(row('My List'),channels.filter(c=>fav.has(c.url)),true);
+matches();cards(row('Sports channels','View all ›',()=>show('sports')),sports.slice(0,10),true);
+}else{
+if(which==='sports')matches();
+const line=node(sec,'div','','line');node(line,'h2',({sports:'Sports TV',list:'My List',all:'Live TV'})[which]);node(line,'button','← Home').onclick=()=>show('home');
+const input=node(sec,'input','');input.placeholder='Search channels';input.type='search';
+const grid=node(sec,'div','','row grid');grid.style.marginTop='16px';
+const source=which==='sports'?sports:which==='list'?channels.filter(c=>fav.has(c.url)):channels;
+input.oninput=()=>cards(grid,source.filter(c=>c.name.toLowerCase().includes(input.value.trim().toLowerCase())));
+input.oninput();if(which==='list'&&!source.length)grid.textContent='Use ☆ in Live TV to save channels.';if(which==='all')input.focus()
+}}
+nav[0].onclick=()=>show('home');nav[4].onclick=()=>show('sports');q('#find').onclick=()=>show('all');
+async function feed(){
+if(!host.isConnected||document.hidden)return;
+const values=await Promise.all(['cricket/scorepanel','soccer/eng.1/scoreboard'].map(async(path,i)=>{
+try{const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+path,{signal:AbortSignal.timeout(8000)});const data=await r.json();
+return (i?data.events:data.scores.flatMap(b=>b.events||[])).map(e=>{
+const c=e.competitions[0],s=(e.status||c.status).type;
+return {cricket:!i,title:e.shortName||e.name,status:s.description,live:s.state==='in',score:c.competitors.map(t=>t.team.abbreviation+' '+(t.score?.displayValue??t.score??'')).join('  •  ')}
+})}catch{return []}}));
+games=values.flat().sort((a,b)=>Number(b.live)-Number(a.live)).slice(0,14);
+if(q('article')){q('#tag').textContent='● LIVE TV';q('h1').textContent='Live Sports';q('#desc').textContent='Cricket & Football';q('#score').textContent='Ebox Sports Zone'}scores()
+}
+show('home');feed();timer=setInterval(feed,60000);
+api('/favorites').then(r=>{fav=new Set((Array.isArray(r)?r:r.favorites||r.data||[]).map(x=>x.item_id||x.item_url));if(!page.hidden&&mode==='home'&&!loading)show(mode)}).catch(()=>{});
+fetch('assets/playlists/tv-network.m3u').then(r=>{if(!r.ok)throw Error();return r.text()}).then(text=>{
+const seen=new Set();channels=parseM3U(text).filter(c=>!seen.has(c.name)&&seen.add(c.name));
+}).catch(()=>{}).finally(()=>{loading=false;if(host.isConnected&&!page.hidden)show(mode)})
+}
+</script>
+
 <main>
   <h1>My Ebox Account</h1>
   <p class="muted">Sign in with the username and password provided by the Ebox administrator.</p>
@@ -270,6 +406,7 @@ function formatDate(value) {
 }
 
 function showLogin() {
+  closeEbox();
   token = null;
   localStorage.removeItem("ebox_token");
   $("dashboard").classList.add("hidden");
@@ -348,6 +485,7 @@ async function loadDashboard() {
 
   $("loginCard").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
+  openEbox(user,subscription);
 }
 
 $("loginForm").addEventListener("submit", async event => {

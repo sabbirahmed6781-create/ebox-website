@@ -44,7 +44,7 @@ video{width:100%;aspect-ratio:16/9;background:#000;border-radius:10px}
 .notice{padding:15px;border:1px solid var(--border);border-radius:10px;line-height:1.6}
 @media(max-width:760px){.layout{grid-template-columns:1fr}#channels{max-height:55vh}.brand{font-size:20px}h1{font-size:24px}}
 </style>
-</head>
+<style>body{background:#020610!important;--accent:#03eff5}body .channel.active{background:#103448;border-color:cyan}header a{color:#03eff5}</style></head>
 <body>
 <header>
 <nav>
@@ -372,6 +372,18 @@ async function start() {
     await loadFavorites();
     $("tv").classList.remove("hidden");
     await loadPlaylist();
+    const station=new URLSearchParams(location.search).get('station');
+    const target=allChannels.find(c=>c.name===station);
+    if(target)playChannel(target);
+    $("player").addEventListener("playing",()=>{
+      try {
+        const c=allChannels.find(c=>c.url===selectedUrl);
+        if(!c)return;
+        const key='eboxRecent:'+(user.username||user.name||'—');
+        const past=JSON.parse(localStorage.getItem(key)||'[]');
+        localStorage.setItem(key,JSON.stringify([c.name,...past.filter(n=>n!==c.name)].slice(0,12)));
+      }catch{}
+    });
   } catch (error) {
     localStorage.removeItem("ebox_token");
     block((error.message || "Your session has expired.") + " Redirecting to login…");
