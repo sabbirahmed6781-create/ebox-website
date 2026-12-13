@@ -240,15 +240,17 @@ const paths=['M3 10L12 3L21 10V21H15V14H9V21H3Z','M2 6H22V19H2ZM8 22H16M8 2L12 6
 const name=$('accountUsername').textContent,key='eboxRecent:'+name;
 q('#me b').textContent=name[0]?.toUpperCase()||'E';q('#me span').textContent=name;
 
-const profile=()=>{page.hidden=true;document.body.classList.add('profile');nav[0].classList.remove('on');scrollTo(0,0)};
+const profile=()=>{cinema.leave();page.hidden=true;document.body.classList.add('profile');nav[0].classList.remove('on');scrollTo(0,0)};
 q('#me').onclick=profile;
 function notice(title,msg,download=false){
 q('dialog h2').textContent=title;q('dialog p').textContent=msg;q('dialog a').hidden=!download;q('dialog a').href='https://github.com/sabbirahmed6781-create/ebox-website/releases/latest/download/app-release.apk';dialog.showModal()}
 q('dialog button').onclick=()=>dialog.close();
 q('#bell').onclick=()=>notice('Free access','Live TV and scores are free for all signed-in users.');
-for(const i of [2,3])nav[i].onclick=()=>notice(i===2?'Movies':'Series','Open the Ebox Android app to browse and watch this collection.',true);
+const cinema=window.eboxCinema({root,nav,page,token,name});
+function catalog(t){mode=t;cinema.browse(t)}
+nav[2].onclick=()=>catalog('movies');nav[3].onclick=()=>catalog('series');
 let source='bdix',channels=[],fav=new Set(),games=[],mode='home',timer,loading=true;
-closeEbox=()=>{clearInterval(timer);host.remove();document.body.classList.remove('eboxOn','profile')};
+closeEbox=()=>{cinema.leave();clearInterval(timer);host.remove();document.body.classList.remove('eboxOn','profile')};
 
 function node(parent,tag,text,cls=''){const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el}
 function cards(parent,list,big=false){
@@ -267,7 +269,7 @@ if(!games.length)node(box,'p','Scores unavailable • ESPN');
 const first=games.find(g=>g.live&&g.cricket);
 if(first&&q('article')){q('#tag').textContent='● LIVE SCORE';q('h1').textContent=first.title;q('#desc').textContent='Cricket • ESPN';q('#score').textContent=first.score}
 }
-function show(which){
+function show(which){cinema.leave();
 mode=which;page.hidden=false;document.body.classList.remove('profile');nav[0].classList.toggle('on',which==='home');nav[4].classList.toggle('on',which==='sports');
 page.replaceChildren();scrollTo(0,0);
 const sports=channels.filter(c=>bdGroup(c,'Sports'));
@@ -312,12 +314,13 @@ return {cricket:!i,title:e.shortName||e.name,status:s.description,live:s.state==
 games=values.flat().sort((a,b)=>Number(b.live)-Number(a.live)).slice(0,14);
 if(q('article')){q('#tag').textContent='● LIVE TV';q('h1').textContent='Live Sports';q('#desc').textContent='Cricket & Football';q('#score').textContent='Ebox Sports Zone'}scores()
 }
-show('home');feed();timer=setInterval(feed,60000);
+const tab=new URLSearchParams(location.search).get('tab');if(['movies','series'].includes(tab))catalog(tab);else show('home');feed();timer=setInterval(feed,60000);
 api('/favorites').then(r=>{fav=new Set((Array.isArray(r)?r:r.favorites||r.data||[]).map(x=>x.item_id||x.item_url));if(!page.hidden&&mode==='home'&&!loading)show(mode)}).catch(()=>{});
-getEboxList().then(data=>{channels=data.items;source=data.id;}).catch(()=>{}).finally(()=>{loading=false;if(host.isConnected&&!page.hidden)show(mode)})
+getEboxList().then(data=>{channels=data.items;source=data.id;}).catch(()=>{}).finally(()=>{loading=false;if(host.isConnected&&!page.hidden&&!['movies','series'].includes(mode))show(mode)})
 }
 </script>
 
+<script src="/cinema/view.js"></script>
 <main>
   <section class="card" id="loginCard">
     <span style="color:#04eef2;font-weight:bold">EBOX　/　FREE ACCESS</span>
