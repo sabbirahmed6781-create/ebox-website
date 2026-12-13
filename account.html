@@ -139,6 +139,32 @@
 
 <style>body.eboxOn{background:#020610;margin:0}body.eboxOn>header,body.eboxOn:not(.profile)>main{display:none}body.eboxOn.profile main{padding-bottom:100px}</style>
 <script>
+
+async function getEboxList(source='bdix'){
+ const choices=source==='bdix'?['bdix','tv-network.m3u']:[source];
+ for(const id of choices){
+  try{
+   const url=id==='bdix'?'https://raw.githubusercontent.com/saeidrahmanbd/BDIX-IPTV/main/IPTV-Playlist.m3u':'assets/playlists/'+id;
+   const res=await fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(12000)});
+   if(!res.ok)continue;
+   const rows=parseM3U(await res.text()).filter(c=>/^https?:\/\//i.test(c.url)&&c.name);
+   const map=new Map();
+   for(const c of rows){
+    const k=c.name.trim().toLowerCase(), prev=map.get(k);
+    if(!prev)map.set(k,c);
+    else if(prev.url.startsWith('http:')&&c.url.startsWith('https:'))map.set(k,{...c,group:prev.group||c.group,logo:prev.logo||c.logo});
+   }
+   if(map.size)return {id,items:id==='bdix'?[...map.values()]:rows};
+  }catch{}
+ }
+ throw Error('Playlist unavailable. Please try another source.');
+}
+function bdGroup(c,g){
+ if(g==='BD')return c.group==='Bangladesh';
+ if(g==='India')return /^Indian/i.test(c.group);
+ if(g==='Sports')return c.group==='Sports'||/sport|cricket|football|willow|ten [123]/i.test(c.name);
+ return true;
+}
 function parseM3U(text) {
   const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
   const result = [];
@@ -160,7 +186,7 @@ function parseM3U(text) {
       const title = comma >= 0 ? info.slice(comma + 1).trim() : "";
       const logoMatch = info.match(/tvg-logo="([^"]*)"/i);
       const nameMatch = info.match(/tvg-name="([^"]*)"/i);
-      result.push({
+      result.push({group:info.match(/group-title="([^"]*)"/i)?.[1]||"",
         name: title || (nameMatch ? nameMatch[1] : "Unknown channel"),
         logo: logoMatch ? logoMatch[1] : "",
         url: line
@@ -206,7 +232,7 @@ q('dialog h2').textContent=title;q('dialog p').textContent=msg;q('dialog a').hid
 q('dialog button').onclick=()=>dialog.close();
 q('#bell').onclick=()=>notice('Subscription • '+$('subscriptionStatus').textContent,'Expires: '+$('subscriptionExpiry').textContent+' • '+$('subscriptionNote').textContent);
 for(const i of [2,3])nav[i].onclick=()=>notice(i===2?'Movies':'Series','Open the Ebox Android app to browse and watch this collection.',true);
-let channels=[],fav=new Set(),games=[],mode='home',timer,loading=true;
+let source='bdix',channels=[],fav=new Set(),games=[],mode='home',timer,loading=true;
 closeEbox=()=>{clearInterval(timer);host.remove();document.body.classList.remove('eboxOn','profile')};
 if(!active){nav[0].onclick=profile;q('#find').onclick=nav[4].onclick=()=>notice('Subscription','An active subscription is required.');profile();return}
 function node(parent,tag,text,cls=''){const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el}
@@ -214,7 +240,7 @@ function cards(parent,list,big=false){
 parent.replaceChildren();
 if(!list.length)node(parent,'p',loading?'Loading…':'No matching channels.');
 for(const c of list){
-const el=node(parent,'a','',big?'card':'tile');el.href='live-tv.html?station='+encodeURIComponent(c.name);el.title=c.name;
+const el=node(parent,'a','',big?'card':'tile');el.href='live-tv.html?source='+encodeURIComponent(source)+'&station='+encodeURIComponent(c.name);el.title=c.name;
 if(c.logo.startsWith('https://')){const im=node(el,'img','');im.loading='lazy';im.alt='';im.onerror=()=>im.remove();im.src=c.logo}
 node(el,big?'b':'small',c.name);if(big)node(el,'small','▶  Watch live')
 }}
@@ -229,7 +255,7 @@ if(first&&q('article')){q('#tag').textContent='● LIVE SCORE';q('h1').textConte
 function show(which){
 mode=which;page.hidden=false;document.body.classList.remove('profile');nav[0].classList.toggle('on',which==='home');nav[4].classList.toggle('on',which==='sports');
 page.replaceChildren();scrollTo(0,0);
-const sports=channels.filter(c=>/sport|cricket|football|willow|eurosport|ten [123]/i.test(c.name));
+const sports=channels.filter(c=>bdGroup(c,'Sports'));
 if(which==='home'){
 page.innerHTML='<article><span id="tag">● LIVE TV</span><h1>Live <em>Sports</em></h1><div id="desc">Cricket &amp; Football</div><div id="score">Ebox Sports Zone</div><div class="flex"><button class="pill primary">▶  Sports TV</button><button class="pill" id="list">☆  My List</button></div></article>';
 q('.primary').onclick=()=>show('sports');q('#list').onclick=()=>show('list')
@@ -239,7 +265,7 @@ function row(title,action,fn){const line=node(sec,'div','','line');node(line,'h2
 function matches(){row('Live scores','Refresh ↻',feed).id='games';scores()}
 if(which==='home'){
 const top=['G TV','A Sports','Channel I','ATN Bangla','Somoy TV','Jamuna TV','BTV National'].map(n=>channels.find(c=>c.name===n)).filter(Boolean);
-cards(row('🔴 Live TV','View all ›',()=>show('all')),[...new Set([...top,...channels])].slice(0,14));
+cards(row(source==='bdix'?'Live TV · BDIX':'Live TV · TV Network','View all ›',()=>show('all')),[...new Set([...top,...channels])].slice(0,14));
 let recent=[];try{recent=JSON.parse(localStorage.getItem(key)||'[]').map(n=>channels.find(c=>c.name===n)).filter(Boolean)}catch{}
 if(recent.length)cards(row('Recently watched'),recent,true);
 if(fav.size)cards(row('My List'),channels.filter(c=>fav.has(c.url)),true);
@@ -248,9 +274,15 @@ matches();cards(row('Sports channels','View all ›',()=>show('sports')),sports.
 if(which==='sports')matches();
 const line=node(sec,'div','','line');node(line,'h2',({sports:'Sports TV',list:'My List',all:'Live TV'})[which]);node(line,'button','← Home').onclick=()=>show('home');
 const input=node(sec,'input','');input.placeholder='Search channels';input.type='search';
+let category='All';
+const groupBar=node(sec,'div','','row');groupBar.style.marginTop='10px';
+if(which==='all')for(const title of ['All','BD','India','Sports']){
+ const btn=node(groupBar,'button',title,'pill'+(title==='All'?' primary':''));
+ btn.onclick=()=>{category=title;for(const b of groupBar.children)b.classList.toggle('primary',b===btn);input.oninput()}
+}
 const grid=node(sec,'div','','row grid');grid.style.marginTop='16px';
 const source=which==='sports'?sports:which==='list'?channels.filter(c=>fav.has(c.url)):channels;
-input.oninput=()=>cards(grid,source.filter(c=>c.name.toLowerCase().includes(input.value.trim().toLowerCase())));
+input.oninput=()=>cards(grid,source.filter(c=>bdGroup(c,category)&&c.name.toLowerCase().includes(input.value.trim().toLowerCase())));
 input.oninput();if(which==='list'&&!source.length)grid.textContent='Use ☆ in Live TV to save channels.';if(which==='all')input.focus()
 }}
 nav[0].onclick=()=>show('home');nav[4].onclick=()=>show('sports');q('#find').onclick=()=>show('all');
@@ -267,9 +299,7 @@ if(q('article')){q('#tag').textContent='● LIVE TV';q('h1').textContent='Live S
 }
 show('home');feed();timer=setInterval(feed,60000);
 api('/favorites').then(r=>{fav=new Set((Array.isArray(r)?r:r.favorites||r.data||[]).map(x=>x.item_id||x.item_url));if(!page.hidden&&mode==='home'&&!loading)show(mode)}).catch(()=>{});
-fetch('assets/playlists/tv-network.m3u').then(r=>{if(!r.ok)throw Error();return r.text()}).then(text=>{
-const seen=new Set();channels=parseM3U(text).filter(c=>!seen.has(c.name)&&seen.add(c.name));
-}).catch(()=>{}).finally(()=>{loading=false;if(host.isConnected&&!page.hidden)show(mode)})
+getEboxList().then(data=>{channels=data.items;source=data.id;}).catch(()=>{}).finally(()=>{loading=false;if(host.isConnected&&!page.hidden)show(mode)})
 }
 </script>
 

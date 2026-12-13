@@ -6,7 +6,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ebox Live TV</title>
-<style>
+<style>body .tags{overflow-x:auto;flex-shrink:0}body .tags button{padding:0 9px;flex-shrink:0}
 :root{color-scheme:dark;--c:#03eff5;--line:#1b2b42;--muted:#9eb0c9}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0,#082035,transparent 48%),#020610;color:#f6faff;font:15px Arial,sans-serif;min-height:100vh}a,button,input,select{font:inherit;color:inherit;background:none;border:0;text-decoration:none;cursor:pointer}button{display:inline-grid;place-items:center;min-width:42px;min-height:42px;padding:0;border-radius:50%}button:hover,a:hover,.chosen{color:var(--c);background:#0b3042}button:focus-visible,a:focus-visible{outline:2px solid var(--c)}svg{width:22px;height:22px;flex-shrink:0}header{background:#030812ed;border-bottom:1px solid var(--line)}nav,main{width:94%;max-width:1660px;margin:auto}nav,.flex,.bar,.meta,.channel-row,.channel,.brand,.tags{display:flex;align-items:center;gap:12px}nav{height:70px;gap:32px;font-weight:700}.brand{font-size:29px;gap:6px}.brand b{background:linear-gradient(120deg,#ff3615,#d40015);clip-path:polygon(0 0,100% 50%,0 100%);width:41px;padding:7px 4px;font-size:22px}.tab{color:var(--c);border-bottom:3px solid;padding:26px 0 22px}nav a:last-child{margin-left:auto;color:var(--c)}.hidden,[hidden]{display:none!important}
 main{padding:24px 0}#welcome,.notice,#status,#count{color:var(--muted)}#tv{display:grid;grid-template-columns:minmax(0,1fr) clamp(310px,26vw,430px);gap:20px;align-items:start}.panel,aside{background:#091322;border:1px solid var(--line);border-radius:20px;overflow:hidden;min-width:0}
@@ -41,9 +41,9 @@ aside{padding:18px;display:flex;flex-direction:column;height:calc(100dvh - 118px
 </section><p class="hint">Space &nbsp; Play / Pause　 ·　 ← → &nbsp; Switch channels　 ·　 M &nbsp; Mute　 ·　 F &nbsp; Fullscreen</p>
 </div>
 <aside><div class="flex"><h2>Channels</h2><span id="count" class="push"></span></div>
-<select id="playlist" aria-label="Choose playlist"><option value="tv-network.m3u">TV Network</option><option value="ebox_dishline.m3u">Ebox Dishline</option><option value="Live.m3u">Live TV</option></select>
+<select id="playlist" aria-label="Choose playlist"><option value="bdix" selected>BDIX IPTV</option><option value="tv-network.m3u">TV Network</option><option value="ebox_dishline.m3u">Ebox Dishline</option><option value="Live.m3u">Live TV</option></select>
 <input type="search" id="search" placeholder="Search channels…" aria-label="Search channels">
-<div class="tags"><button class="chosen">All</button><button>Sports</button><button>Favorites</button></div>
+<div class="tags"><button class="chosen">All</button><button>Sports</button><button>BD</button><button>India</button><button>Favorites</button></div>
 <div id="channels"></div></aside>
 </section></main>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
@@ -81,6 +81,32 @@ async function api(path, method = "GET", body = null) {
   return data;
 }
 
+
+async function getEboxList(source='bdix'){
+ const choices=source==='bdix'?['bdix','tv-network.m3u']:[source];
+ for(const id of choices){
+  try{
+   const url=id==='bdix'?'https://raw.githubusercontent.com/saeidrahmanbd/BDIX-IPTV/main/IPTV-Playlist.m3u':'assets/playlists/'+id;
+   const res=await fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(12000)});
+   if(!res.ok)continue;
+   const rows=parseM3U(await res.text()).filter(c=>/^https?:\/\//i.test(c.url)&&c.name);
+   const map=new Map();
+   for(const c of rows){
+    const k=c.name.trim().toLowerCase(), prev=map.get(k);
+    if(!prev)map.set(k,c);
+    else if(prev.url.startsWith('http:')&&c.url.startsWith('https:'))map.set(k,{...c,group:prev.group||c.group,logo:prev.logo||c.logo});
+   }
+   if(map.size)return {id,items:id==='bdix'?[...map.values()]:rows};
+  }catch{}
+ }
+ throw Error('Playlist unavailable. Please try another source.');
+}
+function bdGroup(c,g){
+ if(g==='BD')return c.group==='Bangladesh';
+ if(g==='India')return /^Indian/i.test(c.group);
+ if(g==='Sports')return c.group==='Sports'||/sport|cricket|football|willow|ten [123]/i.test(c.name);
+ return true;
+}
 function parseM3U(text) {
   const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
   const result = [];
@@ -102,7 +128,7 @@ function parseM3U(text) {
       const title = comma >= 0 ? info.slice(comma + 1).trim() : "";
       const logoMatch = info.match(/tvg-logo="([^"]*)"/i);
       const nameMatch = info.match(/tvg-name="([^"]*)"/i);
-      result.push({
+      result.push({group:info.match(/group-title="([^"]*)"/i)?.[1]||"",
         name: title || (nameMatch ? nameMatch[1] : "Unknown channel"),
         logo: logoMatch ? logoMatch[1] : "",
         url: line
@@ -260,12 +286,10 @@ async function loadPlaylist() {
   $("status").textContent = "Loading playlist…";
 
   try {
-    const response = await fetch("assets/playlists/" + $("playlist").value, {
-      cache: "no-store"
-    });
-    if (!response.ok) throw new Error("Playlist could not be loaded (" + response.status + ").");
-
-    allChannels = parseM3U(await response.text());
+    $("playlist").disabled=true;
+    const data=await getEboxList($("playlist").value);
+    $("playlist").value=data.id;
+    allChannels=data.items;
     renderChannels();
     $("status").textContent = allChannels.length
       ? "Choose a channel to start playback."
@@ -274,7 +298,7 @@ async function loadPlaylist() {
     allChannels = [];
     renderChannels();
     $("status").textContent = error.message;
-  }
+  }finally{$("playlist").disabled=false}
 }
 
 async function start() {
@@ -299,6 +323,7 @@ async function start() {
     $("welcome").textContent = "Welcome, " + (user.username || "Ebox user") + ". Choose a playlist and channel.";
     await loadFavorites().catch(()=>{});$("welcome").hidden=true;
     $("tv").classList.remove("hidden");
+    if(new URLSearchParams(location.search).get('source')==='tv-network.m3u')$("playlist").value='tv-network.m3u';
     await loadPlaylist();
     const station=new URLSearchParams(location.search).get('station');
     const target=allChannels.find(c=>c.name===station);
@@ -349,7 +374,7 @@ function update(){
 }
 function subset(){
  const term=$('search').value.trim().toLowerCase();
- return allChannels.filter(c=>c.name.toLowerCase().includes(term)&&(!filter||(filter===1?/sport|cricket|football|willow|ten [123]/i.test(c.name):favorites.has(c.url))))
+ return allChannels.filter(c=>c.name.toLowerCase().includes(term)&&(filter===4?favorites.has(c.url):bdGroup(c,['All','Sports','BD','India'][filter])))
 }
 function skip(n){
  const items=subset();if(!items.length)return;
