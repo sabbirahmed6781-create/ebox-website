@@ -7,99 +7,45 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ebox Live TV</title>
 <style>
-:root{color-scheme:dark;--bg:#070910;--panel:#101727;--text:#f5f7ff;--muted:#a6b0c6;--border:#293246;--accent:#ff5964}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
-header{padding:15px 20px;border-bottom:1px solid var(--border);background:var(--panel)}
-nav{max-width:1200px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-a{color:var(--text);text-decoration:none}
-.brand{font-weight:bold;font-size:22px;color:var(--accent)}
-main{max-width:1200px;margin:25px auto;padding:0 15px}
-h1{font-size:28px}
-.controls{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
-input,select,button{font:inherit;border:1px solid var(--border);border-radius:9px;padding:12px;background:var(--panel);color:var(--text)}
-input{flex:1;min-width:200px}
-select{min-width:220px;max-width:100%}
-button{cursor:pointer}
-button:hover{border-color:var(--accent)}
-.layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:18px}
-.panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:15px;min-width:0}
-video{width:100%;aspect-ratio:16/9;background:#000;border-radius:10px}
-#playerWrap:fullscreen{width:100vw;height:100vh;background:#000;display:flex;flex-direction:column;justify-content:center}
-#playerWrap:fullscreen video{width:100%;height:100%;max-height:100vh;aspect-ratio:auto;object-fit:contain;border-radius:0}
-#playerWrap:fullscreen #fullscreenChannelControls{z-index:20;bottom:65px}
-#playerWrap:fullscreen #togglePlayerFullscreen{z-index:21}
-#status{color:var(--muted);line-height:1.5}
-#channels{display:grid;gap:8px;max-height:65vh;overflow:auto}
-.channel{display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:9px}
-.channel-row{display:flex;gap:6px}
-.channel-row .channel{flex:1;min-width:0}
-.favorite-button{min-width:48px;padding:8px;color:#ffd166}
-
-.channel.active{border-color:var(--accent);background:#33202a}
-.channel img{width:42px;height:42px;object-fit:contain;background:#080b12;border-radius:7px}
-.channel span{overflow-wrap:anywhere}
-#count{color:var(--muted);font-size:14px}
-.hidden{display:none!important}
-.notice{padding:15px;border:1px solid var(--border);border-radius:10px;line-height:1.6}
-@media(max-width:760px){.layout{grid-template-columns:1fr}#channels{max-height:55vh}.brand{font-size:20px}h1{font-size:24px}}
-</style>
-<style>body{background:#020610!important;--accent:#03eff5}body .channel.active{background:#103448;border-color:cyan}header a{color:#03eff5}</style></head>
+:root{color-scheme:dark;--c:#03eff5;--line:#1b2b42;--muted:#9eb0c9}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0,#082035,transparent 48%),#020610;color:#f6faff;font:15px Arial,sans-serif;min-height:100vh}a,button,input,select{font:inherit;color:inherit;background:none;border:0;text-decoration:none;cursor:pointer}button{display:inline-grid;place-items:center;min-width:42px;min-height:42px;padding:0;border-radius:50%}button:hover,a:hover,.chosen{color:var(--c);background:#0b3042}button:focus-visible,a:focus-visible{outline:2px solid var(--c)}svg{width:22px;height:22px;flex-shrink:0}header{background:#030812ed;border-bottom:1px solid var(--line)}nav,main{width:94%;max-width:1660px;margin:auto}nav,.flex,.bar,.meta,.channel-row,.channel,.brand,.tags{display:flex;align-items:center;gap:12px}nav{height:70px;gap:32px;font-weight:700}.brand{font-size:29px;gap:6px}.brand b{background:linear-gradient(120deg,#ff3615,#d40015);clip-path:polygon(0 0,100% 50%,0 100%);width:41px;padding:7px 4px;font-size:22px}.tab{color:var(--c);border-bottom:3px solid;padding:26px 0 22px}nav a:last-child{margin-left:auto;color:var(--c)}.hidden,[hidden]{display:none!important}
+main{padding:24px 0}#welcome,.notice,#status,#count{color:var(--muted)}#tv{display:grid;grid-template-columns:minmax(0,1fr) clamp(310px,26vw,430px);gap:20px;align-items:start}.panel,aside{background:#091322;border:1px solid var(--line);border-radius:20px;overflow:hidden;min-width:0}
+#playerWrap{position:relative;isolation:isolate;background:#000;aspect-ratio:16/9;outline:0;overflow:hidden;touch-action:manipulation}
+#playerWrap:fullscreen,#playerWrap.wide{width:100%;height:100%;aspect-ratio:auto}#playerWrap.wide{position:fixed;inset:0;z-index:100}
+video,.overlay,.poster{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.poster{background:linear-gradient(90deg,#011123aa,#04091244),url(ebox-stadium.webp) center/cover;display:grid;align-content:end;padding:5%;font-size:clamp(21px,3vw,50px);font-weight:800;text-shadow:0 2px 10px black}.poster small{font-size:13px;color:var(--c);letter-spacing:2px;margin-bottom:8px}
+.overlay{display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(#000c,transparent 35%,transparent 60%,#000e);transition:opacity .25s;padding:14px 20px;pointer-events:none}.overlay button,.overlay input,.overlay a{pointer-events:auto}.fade .overlay{opacity:0}.fade{cursor:none}.fade .overlay *{pointer-events:none}.bar{gap:5px}.push{margin-left:auto}.live{background:#e8173c;font:bold 11px Arial;border-radius:5px;padding:5px 8px;white-space:nowrap}#title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.middle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);gap:24px}.middle button,.glass{background:#07111abf;border:1px solid #ffffff26;width:48px;height:48px;backdrop-filter:blur(8px)}#play{background:var(--c);color:#001820;width:66px;height:66px}#play svg{width:30px;height:30px}input[type=range]{accent-color:var(--c);width:92px}.bottom{border-top:2px solid #ffffff45;padding-top:6px}#air{font-size:12px;color:var(--c);font-weight:bold;margin-left:12px}.meta{padding:18px}.meta div{min-width:0}.meta h1{font-size:21px;margin:0;overflow-wrap:anywhere}#status{font-size:13px;margin:6px 0 0;line-height:1.4}.logo,.channel img,.initial{background:#fff;border-radius:10px;object-fit:contain;width:46px;height:42px;padding:3px}.initial{display:grid;place-items:center;background:#142f47;color:var(--c)}.saved{color:var(--c)}
+aside{padding:18px;display:flex;flex-direction:column;height:calc(100dvh - 118px);min-height:460px}h2{font-size:19px;margin:0}#count{font-size:13px}select,#search{width:100%;padding:12px;border:1px solid #26364e;background:#101e30;border-radius:11px;margin-top:12px}#search{cursor:text}.tags{gap:6px;padding:13px 0}.tags button{font-size:13px;min-height:34px;padding:0 13px;border:1px solid #254057;border-radius:19px}.tags .chosen{background:var(--c);color:#021522;font-weight:bold}
+#channels{overflow:auto;scrollbar-width:thin;scrollbar-color:#284257 transparent}.channel-row{gap:0;margin-bottom:6px;border:1px solid transparent;border-radius:12px;background:#101c2c}.channel-row:hover{background:#172941}.channel-row:has(.active){background:#093647;border-color:#04798b}.channel{flex:1;text-align:left;padding:10px;min-width:0;border-radius:11px;font-size:14px;font-weight:600;overflow-wrap:anywhere}.channel.active:after{content:"▂▆▄";color:var(--c);margin-left:auto;white-space:nowrap}.channel img,.initial{width:39px;height:34px;flex-shrink:0}.favorite-button{font-size:23px;color:#8ea4bf}.favorite-button.saved{color:var(--c)}
+#drawer{position:absolute;right:0;top:0;height:100%;background:#07101bf5;width:min(340px,100%);padding:14px;overflow:auto;z-index:3}#drawer .flex{position:sticky;top:-14px;background:#07101b}#drawer .channel{width:100%}.hint{margin:18px 4px;color:var(--muted);font-size:13px}.cinema #tv{grid-template-columns:1fr}.cinema #playerWrap{max-height:76vh;width:100%}
+@media(max-width:900px){#tv{grid-template-columns:1fr;gap:10px}nav{height:56px;gap:16px;font-size:13px}.brand{font-size:22px}.brand b{font-size:16px;width:30px}.tab{padding:21px 0 17px}main{padding:10px 0}.hint,#theater{display:none}aside{height:65dvh;padding:13px}.panel,aside{border-radius:14px}.meta{padding:12px}.meta h1{font-size:17px}.meta .logo{width:38px;height:36px}}
+@media(max-width:600px),(max-height:480px){.overlay{padding:4px 7px}.middle{gap:12px}.middle button,.glass{width:40px;height:40px}#play{width:50px;height:50px}.bar{gap:0}.bottom{padding:0}#air{display:none}input[type=range]{width:55px}.meta{gap:7px}#title{font-size:13px}#status{font-size:12px}.poster{padding:8%}.poster small{font-size:10px}#playerWrap:fullscreen .overlay{padding:6px 14px}}
+</style></head>
 <body>
-<header>
-<nav>
-<a class="brand" href="index.html">Ebox</a>
-<div>
-<a href="account.html">My Account</a>
-&nbsp; | &nbsp;
-<a href="index.html">Home</a>
-</div>
-</nav>
-</header>
-
+<header><nav><a class="brand" href="account.html"><b>E</b>Ebox</a><a href="account.html">Home</a><span class="tab">Live TV</span><a href="account.html">Dashboard</a></nav></header>
 <main>
-<h1>📺 Ebox Live TV</h1>
-<p id="welcome">Checking your account…</p>
-
-<section id="blocked" class="notice hidden" role="status"></section>
-
+<p id="welcome">Checking your account…</p><section id="blocked" class="notice hidden" role="status"></section>
 <section id="tv" class="hidden">
-<div class="controls">
-<select id="playlist" aria-label="Choose channel list">
-<option value="tv-network.m3u">TV Network — 807 channels</option>
-<option value="ebox_dishline.m3u">Ebox Dishline — 801 channels</option>
-<option value="Live.m3u">Live TV — 105 channels</option>
-</select>
-<input id="search" type="search" placeholder="Search channels…" aria-label="Search channels">
-</div>
-
-<div class="layout">
+<div>
 <section class="panel">
-<div id="playerWrap" style="position:relative;width:100%">
-  <video id="player" controls controlslist="nofullscreen" playsinline preload="none"></video>
-  <button id="togglePlayerFullscreen" type="button" style="position:absolute;top:10px;right:10px;z-index:5;padding:8px 12px;background:#252936eF;color:white;border:1px solid #777;border-radius:8px;cursor:pointer">⛶ Full Screen</button>
-  <div id="fullscreenChannelControls" style="position:absolute;left:10px;right:10px;bottom:48px;display:flex;justify-content:space-between;gap:10px;pointer-events:none">
-    <button id="fullscreenPrev" type="button" style="pointer-events:auto;padding:10px 14px;background:#252936eF;color:white;border:1px solid #777;border-radius:8px;cursor:pointer">◀ Previous</button>
-    <button id="fullscreenNext" type="button" style="pointer-events:auto;padding:10px 14px;background:#e53945eF;color:white;border:0;border-radius:8px;cursor:pointer">Next ▶</button>
-  </div>
+<div id="playerWrap" tabindex="0" aria-label="Live TV player">
+<video id="player" playsinline preload="none"></video>
+<div class="poster" id="poster"><small>EBOX • LIVE TV</small>Choose a channel</div>
+<div class="overlay" id="overlay" hidden>
+<div class="bar"><button id="back"></button><b id="title"></b><span style="margin-left:10px" class="live">LIVE</span><button class="push" id="list"></button></div>
+<div class="flex middle"><button id="prevChannel"></button><button id="play"></button><button id="nextChannel"></button></div>
+<div class="bar bottom"><button id="mute"></button><input aria-label="Volume" id="volume" type="range" min="0" max="1" step=".01" value="1"><span id="air"></span><button class="push" id="retry"></button><button id="pip"></button><button id="theater"></button><button id="full"></button></div>
 </div>
-<div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap">
-  <button id="prevChannel" type="button" style="flex:1;padding:12px;background:#252936;color:white;border:1px solid #444;border-radius:8px;cursor:pointer">◀ Previous Channel</button>
-  <button id="nextChannel" type="button" style="flex:1;padding:12px;background:#e53945;color:white;border:0;border-radius:8px;cursor:pointer">Next Channel ▶</button>
+<div id="drawer" hidden><div class="flex"><h2>Channels</h2><button class="push" id="close"></button></div><div id="options"></div></div>
 </div>
-<h2 id="playing">Choose a channel</h2>
-<p id="status">Select a channel from the list.</p>
-</section>
-
-<section class="panel">
-<h2>Channels</h2>
-<p id="count">Loading channels…</p>
-<div id="channels"></div>
-</section>
+<div class="meta"><img id="logo" class="logo" hidden alt=""><div><h1 id="playing">Ebox Live TV</h1><p id="status" role="status"></p></div><button id="star" class="push glass" disabled></button></div>
+</section><p class="hint">Space &nbsp; Play / Pause　 ·　 ← → &nbsp; Switch channels　 ·　 M &nbsp; Mute　 ·　 F &nbsp; Fullscreen</p>
 </div>
-</section>
-</main>
-
+<aside><div class="flex"><h2>Channels</h2><span id="count" class="push"></span></div>
+<select id="playlist" aria-label="Choose playlist"><option value="tv-network.m3u">TV Network</option><option value="ebox_dishline.m3u">Ebox Dishline</option><option value="Live.m3u">Live TV</option></select>
+<input type="search" id="search" placeholder="Search channels…" aria-label="Search channels">
+<div class="tags"><button class="chosen">All</button><button>Sports</button><button>Favorites</button></div>
+<div id="channels"></div></aside>
+</section></main>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 <script>
 "use strict";
@@ -180,7 +126,7 @@ function stopPlayer() {
 
 function playChannel(channel, button) {
   stopPlayer();
-  selectedUrl = channel.url;
+  selectedUrl = channel.url; current=channel;update();
   document.querySelectorAll(".channel").forEach(b =>
     b.classList.toggle("active", button ? b === button : b.title === channel.name)
   );
@@ -203,29 +149,11 @@ function playChannel(channel, button) {
       });
     });
     hls.on(Hls.Events.ERROR, (event, data) => {
-      if (data.fatal) $("status").textContent = "Playback failed. This stream may be offline or block browser access.";
+      if (data.fatal) { $("air").textContent="Offline"; reveal(); $("status").textContent = "Playback failed. This stream may be offline or block browser access."; }
     });
   } else {
     $("status").textContent = "This browser does not support HLS playback.";
   }
-}
-
-function changeChannel(direction) {
-  if (!allChannels.length) {
-    $("status").textContent = "No channels loaded yet.";
-    return;
-  }
-
-  const currentIndex = allChannels.findIndex(c => c.url === selectedUrl);
-  let nextIndex;
-
-  if (currentIndex < 0) {
-    nextIndex = direction > 0 ? 0 : allChannels.length - 1;
-  } else {
-    nextIndex = (currentIndex + direction + allChannels.length) % allChannels.length;
-  }
-
-  playChannel(allChannels[nextIndex]);
 }
 
 async function loadFavorites() {
@@ -273,8 +201,7 @@ async function toggleFavorite(channel) {
 }
 
 function renderChannels() {
-  const query = $("search").value.trim().toLowerCase();
-  const visible = allChannels.filter(c => c.name.toLowerCase().includes(query));
+  star();const visible=subset();
   const container = $("channels");
   container.replaceChildren();
   $("count").textContent = visible.length + " channels";
@@ -290,12 +217,13 @@ function renderChannels() {
 
     if (channel.url === selectedUrl) button.classList.add("active");
 
-    if (channel.logo) {
+    const init=document.createElement("b");init.className="initial";init.textContent=channel.name.slice(0,2).toUpperCase();button.append(init);
+    if (channel.logo.startsWith("https://")) {
       const img = document.createElement("img");
       img.loading = "lazy";
       img.alt = "";
       img.src = channel.logo;
-      img.onerror = () => img.remove();
+      img.onload=()=>init.remove();img.onerror = () => img.remove();
       button.appendChild(img);
     }
 
@@ -306,7 +234,7 @@ function renderChannels() {
 
     const favoriteButton = document.createElement("button");
     favoriteButton.type = "button";
-    favoriteButton.className = "favorite-button";
+    favoriteButton.className = "favorite-button"+(favorites.has(channel.url)?" saved":"");
     favoriteButton.textContent = favorites.has(channel.url) ? "★" : "☆";
     favoriteButton.title = favorites.has(channel.url)
       ? "Remove from Favorites"
@@ -326,7 +254,7 @@ function renderChannels() {
 }
 
 async function loadPlaylist() {
-  stopPlayer();
+  stopPlayer();current=null;update();
   $("channels").replaceChildren();
   $("count").textContent = "Loading channels…";
   $("status").textContent = "Loading playlist…";
@@ -369,12 +297,12 @@ async function start() {
     }
 
     $("welcome").textContent = "Welcome, " + (user.username || "Ebox user") + ". Choose a playlist and channel.";
-    await loadFavorites();
+    await loadFavorites().catch(()=>{});$("welcome").hidden=true;
     $("tv").classList.remove("hidden");
     await loadPlaylist();
     const station=new URLSearchParams(location.search).get('station');
     const target=allChannels.find(c=>c.name===station);
-    if(target)playChannel(target);
+    if(target)playChannel(target);else if(station)$("status").textContent="Station unavailable. Choose another channel.";
     $("player").addEventListener("playing",()=>{
       try {
         const c=allChannels.find(c=>c.url===selectedUrl);
@@ -393,52 +321,81 @@ async function start() {
 
 $("playlist").addEventListener("change", loadPlaylist);
 $("search").addEventListener("input", renderChannels);
-$("prevChannel").addEventListener("click", () => changeChannel(-1));
-$("nextChannel").addEventListener("click", () => changeChannel(1));
-$("fullscreenPrev").addEventListener("click", () => changeChannel(-1));
-$("fullscreenNext").addEventListener("click", () => changeChannel(1));
-
-$("togglePlayerFullscreen").addEventListener("click", async () => {
-  const wrap = $("playerWrap");
-  try {
-    if (document.fullscreenElement) {
-      await document.exitFullscreen();
-    } else if (wrap.requestFullscreen) {
-      await wrap.requestFullscreen();
-    } else {
-      $("status").textContent = "Full Screen is not supported by this browser.";
-    }
-  } catch (error) {
-    $("status").textContent = "Could not open Full Screen. Try the browser's Full Screen button.";
-  }
+const v=$('player'),w=$('playerWrap'),drawer=$('drawer');
+let timer,filter=0,current=null;
+const paths={
+play:'M7 4L20 12L7 20Z',pause:'M8 5V19M16 5V19',prev:'M5 5V19M19 5L9 12L19 19Z',next:'M19 5V19M5 5L15 12L5 19Z',
+full:'M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15',exit:'M9 3V9H3M21 9H15V3M15 21V15H21M3 15H9V21',
+back:'M20 12H4M11 5L4 12L11 19',close:'M5 5L19 19M19 5L5 19',list:'M4 6H5M4 12H5M4 18H5M9 6H21M9 12H21M9 18H21',
+retry:'M20 10A8 8 0 1 0 20 15M20 4V10H14',pip:'M3 4H21V20H3ZM11 11H18V17H11Z',theater:'M2 5H22V19H2Z',
+star:'M12 3L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z',
+mute:'M3 9H7L12 5V19L7 15H3ZM16 9L22 15M22 9L16 15',sound:'M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 5Q25 12 19 19'};
+function icon(id,key,title){
+ const b=$(id);b.title=title;b.setAttribute('aria-label',title);
+ b.innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="'+(key==='pause'?4:2)+'" stroke-linecap="round" stroke-linejoin="round" fill="'+(['play','prev','next'].includes(key)||key==='star'&&favorites.has(selectedUrl)?'currentColor':'none')+'"><path d="'+paths[key]+'"/></svg>'
+}
+function action(id,key,title,fn){icon(id,key,title);$(id).onclick=fn}
+function reveal(){
+ w.classList.remove('fade');clearTimeout(timer);
+ if(!v.paused&&drawer.hidden&&v.readyState>=3)timer=setTimeout(()=>w.classList.add('fade'),3000)
+}
+function star(){const saved=favorites.has(selectedUrl);icon('star','star',saved?'Remove favorite':'Add favorite');$('star').classList.toggle('saved',saved);$('star').disabled=!current}
+function update(){
+ $('poster').hidden=!!current;$('overlay').hidden=!current;
+ $('title').textContent=current?.name||'';$('playing').textContent=current?.name||'Choose a channel';
+ const im=$('logo');im.hidden=true;im.onload=()=>im.hidden=false;im.onerror=()=>im.hidden=true;
+ if(current?.logo?.startsWith('https://'))im.src=current.logo;else im.removeAttribute('src');
+ star();reveal()
+}
+function subset(){
+ const term=$('search').value.trim().toLowerCase();
+ return allChannels.filter(c=>c.name.toLowerCase().includes(term)&&(!filter||(filter===1?/sport|cricket|football|willow|ten [123]/i.test(c.name):favorites.has(c.url))))
+}
+function skip(n){
+ const items=subset();if(!items.length)return;
+ let i=items.findIndex(c=>c.url===selectedUrl);
+ playChannel(items[i<0?(n>0?0:items.length-1):(i+n+items.length)%items.length]);
+ document.querySelector('#channels .active')?.scrollIntoView({block:'nearest'})
+}
+function toggle(){if(!current)return;if(!v.paused)v.pause();else if(v.error||(!v.currentSrc&&!hls))playChannel(current);else v.play().catch(()=>{$('status').textContent='Unable to play. Retry or choose another channel.'})}
+function wide(){return document.fullscreenElement||w.classList.contains('wide')}
+function size(){icon('full',wide()?'exit':'full',wide()?'Exit fullscreen':'Fullscreen');reveal()}
+async function fullscreen(){
+ if(document.fullscreenElement)await document.exitFullscreen();
+ else if(w.classList.contains('wide'))w.classList.remove('wide');
+ else try{await w.requestFullscreen()}catch{if(v.webkitEnterFullscreen&&v.readyState)v.webkitEnterFullscreen();else w.classList.add('wide')}
+ size()
+}
+document.addEventListener('fullscreenchange',size);
+action('back','back','Back',()=>{if(wide())fullscreen();else location.href='account.html'});
+action('full','full','Fullscreen',fullscreen);
+action('theater','theater','Cinema mode',()=>document.body.classList.toggle('cinema'));
+action('pip','pip','Picture in picture',async()=>{try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else await v.requestPictureInPicture()}catch{$('status').textContent='Picture in picture unavailable.'}});
+$('pip').hidden=!document.pictureInPictureEnabled||!v.requestPictureInPicture;
+action('prevChannel','prev','Previous channel',()=>skip(-1));action('nextChannel','next','Next channel',()=>skip(1));
+action('play','play','Play',toggle);action('retry','retry','Retry stream',()=>current&&playChannel(current));
+action('mute','sound','Mute',()=>{if(!v.volume){v.volume=.6;v.muted=false}else v.muted=!v.muted});
+$('volume').oninput=e=>{v.volume=+e.target.value;v.muted=false};
+v.onvolumechange=()=>{const silent=v.muted||!v.volume;icon('mute',silent?'mute':'sound',silent?'Unmute':'Mute');$('volume').value=v.muted?0:v.volume};
+$('star').onclick=()=>current&&toggleFavorite(current);
+action('close','close','Close channels',()=>{drawer.hidden=true;reveal()});
+action('list','list','Channel list',()=>{
+ drawer.hidden=false;reveal();const box=$('options');box.replaceChildren();
+ for(const c of subset()){const b=document.createElement('button');b.className='channel'+(c.url===selectedUrl?' active':'');b.textContent=c.name;b.onclick=()=>{drawer.hidden=true;playChannel(c)};box.append(b)}
+ box.querySelector('.active')?.scrollIntoView({block:'nearest'})
 });
-
-document.addEventListener("fullscreenchange", () => {
-  const wrap = $("playerWrap");
-  const button = $("togglePlayerFullscreen");
-  const isFullscreen = document.fullscreenElement === wrap;
-
-  if (isFullscreen && screen.orientation && screen.orientation.lock) {
-    screen.orientation.lock("landscape").catch(() => {});
-  } else if (!isFullscreen && screen.orientation && screen.orientation.unlock) {
-    screen.orientation.unlock();
-  }
-
-  button.textContent = isFullscreen ? "✕ Exit Full Screen" : "⛶ Full Screen";
-
-  if (isFullscreen) {
-    wrap.style.background = "#000";
-    wrap.style.display = "flex";
-    wrap.style.flexDirection = "column";
-    wrap.style.justifyContent = "center";
-  } else {
-    wrap.style.background = "";
-    wrap.style.display = "";
-    wrap.style.flexDirection = "";
-    wrap.style.justifyContent = "";
-  }
+for(const [i,b] of document.querySelectorAll('.tags button').entries())b.onclick=()=>{document.querySelector('.chosen').classList.remove('chosen');b.classList.add('chosen');filter=i;renderChannels()};
+for(const event of ['play','playing','pause','waiting','error','emptied'])v.addEventListener(event,()=>{
+ icon('play',v.paused?'play':'pause',v.paused?'Play':'Pause');
+ $('air').textContent=event==='waiting'?'Buffering…':event==='error'?'Offline':v.paused?'Paused':'On air';reveal()
 });
-
+w.onpointermove=e=>{if(e.pointerType==='mouse')reveal()};w.onfocusin=reveal;
+w.onclick=e=>{if(e.target===v&&e.pointerType==='touch'&&!v.paused&&!w.classList.contains('fade'))w.classList.add('fade');else reveal()};
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input,select,textarea')||e.code==='Space'&&e.target.matches('button'))return;
+ const f={Space:toggle,KeyF:fullscreen,KeyM:()=>$('mute').click(),ArrowRight:()=>skip(1),ArrowLeft:()=>skip(-1),Escape:()=>{if(!drawer.hidden)$('close').click();else if(w.classList.contains('wide'))fullscreen()}}[e.code];
+ if(current&&f){e.preventDefault();f();reveal()}
+});
 $("player").addEventListener("playing", () => {
   $("status").textContent = "Playing live TV.";
 });
