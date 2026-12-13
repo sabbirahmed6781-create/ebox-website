@@ -134,6 +134,12 @@ body:not(.eboxOn){background:linear-gradient(95deg,#020812fe 12%,#020812b0 60%,#
 #loginButton,#switchMode{width:100%;padding:14px;border-radius:28px;margin-top:18px;background:#03eff5;color:#001421}
 #switchMode{background:transparent;color:#03eff5;border:1px solid #2e5f73;margin-top:10px}
 #message{max-width:445px;margin:auto;background:#101c2b;color:white}header a{color:#03eff5}
+</style><style>
+#loginCard{background:linear-gradient(140deg,#0e2339ee,#050d1bf5);box-shadow:0 20px 70px #0007;backdrop-filter:blur(20px);border-top:2px solid #00dee7}
+#loginCard input:focus{outline:2px solid #00eaf1;outline-offset:2px}
+#loginCard #password{padding-right:74px}.pw{position:relative}
+#loginCard #showPw{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:auto;margin:0;padding:8px;color:#00eef6;background:none;border:0;font-size:14px}
+#loginButton:hover{box-shadow:0 0 28px #00eaf144}
 </style></head>
 <body>
 <header>
@@ -322,9 +328,9 @@ getEboxList().then(data=>{channels=data.items;source=data.id;}).catch(()=>{}).fi
       <input id="username" name="username" autocomplete="username"
              required maxlength="100">
 
-      <label for="password">Password</label>
+      <label for="password">Password</label><div class="pw">
       <input id="password" name="password" type="password"
-             autocomplete="current-password" required>
+             autocomplete="current-password" required><button type="button" id="showPw" aria-pressed="false">Show</button></div>
 
       <div id="confirmBox" hidden><label for="confirmPassword">Confirm password</label><input type="password" id="confirmPassword" autocomplete="new-password"></div>
       <button id="loginButton" type="submit">Login</button>
@@ -423,6 +429,7 @@ function formatDate(value) {
 }
 
 function showLogin() {
+  visiblePass(false);
   closeEbox();
   token = null;
   localStorage.removeItem("ebox_token");
@@ -458,9 +465,14 @@ function webDevice(){
  return {device_id:id,device_type:'Web',device_name:'Ebox Web',device_model:'Web browser',os_version:navigator.userAgentData?.platform||navigator.platform||'Web',browser:(navigator.userAgent.match(/Edg|Firefox|Chrome|Safari|Opera/i)||['Browser'])[0]};
 }
 
+function visiblePass(show){
+ for(const id of ['password','confirmPassword'])$(id).type=show?'text':'password';
+ $('showPw').textContent=show?'Hide':'Show';$('showPw').setAttribute('aria-pressed',String(show))
+}
+$('showPw').onclick=()=>visiblePass($('password').type==='password');
 let registering=false;
 function chooseMode(on){
- registering=on;clearMessage();
+ visiblePass(false);registering=on;clearMessage();
  $('sharedNote').textContent=on?'One free account for Ebox on Android and the web. Already use the app? Log in instead.':'Use the same username and password you use in the Ebox Android app.';
  $('heading').textContent=on?'Create a free account':'Welcome back';
  $('loginButton').textContent=on?'Create account':'Login';
