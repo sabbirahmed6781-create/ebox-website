@@ -67,17 +67,17 @@ function block(message) {
 async function api(path, method = "GET", body = null) {
   const headers = {
     "Authorization": "Bearer " + token,
-    "X-Ebox-Version-Code": "5"
+    "X-Ebox-Version-Code": "8"
   };
   if (body !== null) headers["Content-Type"] = "application/json";
 
   const options = { method, headers, cache: "no-store" };
   if (body !== null) options.body = JSON.stringify(body);
 
-  const response = await fetch(API + path, options);
+  const response = await fetch(API + path, {...options, cache:'no-store', signal:AbortSignal.timeout(15000)});
   let data = {};
   try { data = await response.json(); } catch {}
-  if (!response.ok) throw new Error(data.error || "Request failed.");
+  if (!response.ok||data.success===false) throw new Error(data.error || "Request failed.");
   return data;
 }
 
@@ -310,16 +310,9 @@ async function start() {
 
   try {
     const me = await api("/me");
-    const user = me.user || {};
-    const sub = await api("/subscription");
-    const role = user.role;
-    const status = String(sub.subscription_status || user.subscription_status || "").toLowerCase();
-
-    if (role !== "admin" && status !== "active") {
-      block("Your subscription is expired or inactive. Please contact the Ebox administrator to renew it.");
-      return;
-    }
-
+    if(!me||!(me.user||me.account||me.username||me.name))throw Error('Please log in again.');
+    const user = me.user || me.account || me;
+if([false,0,'0'].includes(user.active)||['disabled','inactive','blocked','suspended'].includes(String(user.account_status||user.status||'').toLowerCase()))throw Error('Account disabled. Please contact support.');
     $("welcome").textContent = "Welcome, " + (user.username || "Ebox user") + ". Choose a playlist and channel.";
     await loadFavorites().catch(()=>{});$("welcome").hidden=true;
     $("tv").classList.remove("hidden");

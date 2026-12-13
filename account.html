@@ -125,13 +125,22 @@
       margin-top: 45px;
     }
   </style>
-</head>
+<style>
+body{background:#020811;color:white;--red:#04eef2}
+body:not(.eboxOn){background:linear-gradient(95deg,#020812fe 12%,#020812b0 60%,#020812a8),url(ebox-stadium.webp) center/cover fixed;min-height:100vh}
+#loginCard{max-width:445px;margin:5vh auto 18px;padding:clamp(20px,4vw,38px);border-radius:24px;background:#071426f5;border:1px solid #264160}
+#heading{font-size:29px;margin:12px 0 20px}
+#loginCard input{background:#101e31;color:white;border:1px solid #304059;border-radius:12px;width:100%;padding:14px}
+#loginButton,#switchMode{width:100%;padding:14px;border-radius:28px;margin-top:18px;background:#03eff5;color:#001421}
+#switchMode{background:transparent;color:#03eff5;border:1px solid #2e5f73;margin-top:10px}
+#message{max-width:445px;margin:auto;background:#101c2b;color:white}header a{color:#03eff5}
+</style></head>
 <body>
 <header>
   <div class="nav">
     <a class="brand" href="index.html">
       <img src="assets/images/ebox.png" alt="Ebox logo">
-      <span style="color:white">E<span>Ebox</span></span>
+      <span style="color:white"><span>Ebox</span></span>
     </a>
     <a href="index.html">← Back to website</a>
   </div>
@@ -199,7 +208,7 @@ function parseM3U(text) {
 
 
 let closeEbox=()=>{};
-function openEbox(user,subscription){
+function openEbox(user){
 closeEbox();
 const host=document.createElement('div');
 document.body.prepend(host);document.body.classList.add('eboxOn');
@@ -224,17 +233,17 @@ const paths=['M3 10L12 3L21 10V21H15V14H9V21H3Z','M2 6H22V19H2ZM8 22H16M8 2L12 6
 [...nav,q('#find'),q('#bell')].forEach((el,i)=>el.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>'));
 const name=$('accountUsername').textContent,key='eboxRecent:'+name;
 q('#me b').textContent=name[0]?.toUpperCase()||'E';q('#me span').textContent=name;
-const active=user.role==='admin'||String(subscription.subscription_status||user.subscription_status||subscription.status).toLowerCase()==='active';
+
 const profile=()=>{page.hidden=true;document.body.classList.add('profile');nav[0].classList.remove('on');scrollTo(0,0)};
 q('#me').onclick=profile;
 function notice(title,msg,download=false){
 q('dialog h2').textContent=title;q('dialog p').textContent=msg;q('dialog a').hidden=!download;q('dialog a').href='https://github.com/sabbirahmed6781-create/ebox-website/releases/latest/download/app-release.apk';dialog.showModal()}
 q('dialog button').onclick=()=>dialog.close();
-q('#bell').onclick=()=>notice('Subscription • '+$('subscriptionStatus').textContent,'Expires: '+$('subscriptionExpiry').textContent+' • '+$('subscriptionNote').textContent);
+q('#bell').onclick=()=>notice('Free access','Live TV and scores are free for all signed-in users.');
 for(const i of [2,3])nav[i].onclick=()=>notice(i===2?'Movies':'Series','Open the Ebox Android app to browse and watch this collection.',true);
 let source='bdix',channels=[],fav=new Set(),games=[],mode='home',timer,loading=true;
 closeEbox=()=>{clearInterval(timer);host.remove();document.body.classList.remove('eboxOn','profile')};
-if(!active){nav[0].onclick=profile;q('#find').onclick=nav[4].onclick=()=>notice('Subscription','An active subscription is required.');profile();return}
+
 function node(parent,tag,text,cls=''){const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el}
 function cards(parent,list,big=false){
 parent.replaceChildren();
@@ -304,11 +313,10 @@ getEboxList().then(data=>{channels=data.items;source=data.id;}).catch(()=>{}).fi
 </script>
 
 <main>
-  <h1>My Ebox Account</h1>
-  <p class="muted">Sign in with the username and password provided by the Ebox administrator.</p>
-
   <section class="card" id="loginCard">
-    <h2>Account Login</h2>
+    <span style="color:#04eef2;font-weight:bold">EBOX　/　FREE ACCESS</span>
+    <h2 id="heading">Welcome back</h2>
+    <p id="sharedNote" style="color:#c8dae9;line-height:1.55"></p>
     <form id="loginForm">
       <label for="username">Username</label>
       <input id="username" name="username" autocomplete="username"
@@ -318,9 +326,10 @@ getEboxList().then(data=>{channels=data.items;source=data.id;}).catch(()=>{}).fi
       <input id="password" name="password" type="password"
              autocomplete="current-password" required>
 
-      <p class="small">Don't have an account? Contact the administrator. Public registration is disabled.</p>
+      <div id="confirmBox" hidden><label for="confirmPassword">Confirm password</label><input type="password" id="confirmPassword" autocomplete="new-password"></div>
       <button id="loginButton" type="submit">Login</button>
     </form>
+    <button type="button" id="switchMode">Create free account</button>
   </section>
 
   <section class="hidden" id="dashboard">
@@ -336,34 +345,12 @@ getEboxList().then(data=>{channels=data.items;source=data.id;}).catch(()=>{}).fi
           <strong id="accountStatus">—</strong>
         </div>
         <div class="stat">
-          <span class="muted">Subscription Status</span>
-          <strong id="subscriptionStatus">—</strong>
-        </div>
-        <div class="stat">
-          <span class="muted">Subscription Expiry</span>
-          <strong id="subscriptionExpiry">—</strong>
-        </div>
-      </div>
-      <p id="subscriptionNote" class="muted"></p>
-    <p><a href="live-tv.html" style="display:inline-block;background:#e53945;color:white;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:bold;">📺 Open Live TV</a></p>
+          <span class="muted">Access</span><strong>Free</strong></div></div>
+    <p><a href="live-tv.html" style="display:inline-block;background:#03eff5;color:#001421;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:bold;">📺 Open Live TV</a></p>
       <button class="secondary" id="refreshButton" type="button">Refresh Account</button>
       <button id="logoutButton" type="button">Logout</button>
     </div>
 
-    <div class="card">
-      <h2>My Payment Requests</h2>
-      <p class="small">Payment requests and their status appear here if available.</p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Date</th><th>Plan</th><th>Amount</th><th>Status</th></tr>
-          </thead>
-          <tbody id="paymentsBody">
-            <tr><td colspan="4">Loading payment requests…</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
   </section>
 
   <div id="message" class="hidden" role="status" aria-live="polite"></div>
@@ -393,7 +380,7 @@ function clearMessage() {
 
 async function api(path, method = "GET", data = null) {
   const headers = {
-    "X-Ebox-Version-Code": "5"
+    "X-Ebox-Version-Code": "8"
   };
   if (token) headers.Authorization = "Bearer " + token;
   if (data !== null) headers["Content-Type"] = "application/json";
@@ -401,7 +388,7 @@ async function api(path, method = "GET", data = null) {
   const options = { method, headers };
   if (data !== null) options.body = JSON.stringify(data);
 
-  const response = await fetch(API + path, options);
+  const response = await fetch(API + path, {...options, cache:'no-store', signal:AbortSignal.timeout(15000)});
   const raw = await response.text();
   let result;
 
@@ -411,7 +398,7 @@ async function api(path, method = "GET", data = null) {
     throw new Error("The server returned an unreadable response.");
   }
 
-  if (!response.ok) {
+  if (!response.ok || result?.success === false) {
     throw new Error(result.error || result.message || ("Request failed: " + response.status));
   }
   return result;
@@ -441,108 +428,86 @@ function showLogin() {
   localStorage.removeItem("ebox_token");
   $("dashboard").classList.add("hidden");
   $("loginCard").classList.remove("hidden");
-  $("password").value = "";
+  $("password").value = "";$("confirmPassword").value="";
 }
 
 async function loadDashboard() {
   clearMessage();
 
-  const [meResult, subResult, paymentResult] = await Promise.allSettled([
-    api("/me"),
-    api("/subscription"),
-    api("/payments/mine")
-  ]);
-
-  let user = {};
-  if (meResult.status === "fulfilled") {
-    user = meResult.value.user || meResult.value.account || meResult.value;
-  } else {
-    throw meResult.reason;
-  }
-
-  const subscription = subResult.status === "fulfilled"
-    ? (subResult.value.subscription || subResult.value)
-    : {};
-
+  const me=await api('/me');
+  if(!me||!(me.user||me.account||me.username||me.name))throw Error('Please log in again.');
+  const user=me.user||me.account||me;
+  if([false,0,'0'].includes(user.active)||['disabled','inactive','blocked','suspended'].includes(String(user.account_status||user.status||'').toLowerCase()))throw Error('Account disabled. Please contact support.');
   $("accountUsername").textContent =
     firstValue([user], ["username", "name"]);
   $("accountStatus").textContent =
     firstValue([user], ["status", "account_status"], "Active");
-  $("subscriptionStatus").textContent =
-    firstValue([subscription, user], ["subscription_status", "status"], "Unknown");
-  $("subscriptionExpiry").textContent = formatDate(
-    firstValue([subscription, user],
-      ["subscription_expiry", "expiry", "expires_at"])
-  );
-
-  const statusText = String($("subscriptionStatus").textContent).toLowerCase();
-  $("subscriptionNote").textContent =
-    statusText.includes("expired")
-      ? "Your subscription appears to be expired. Please contact the administrator for renewal."
-      : "If your subscription information looks incorrect, contact the administrator.";
-
-  const body = $("paymentsBody");
-  body.replaceChildren();
-
-  if (paymentResult.status === "fulfilled") {
-    const result = paymentResult.value;
-    const payments = Array.isArray(result)
-      ? result
-      : (result.payments || result.requests || result.data || []);
-
-    if (Array.isArray(payments) && payments.length) {
-      for (const payment of payments) {
-        const row = document.createElement("tr");
-        const values = [
-          formatDate(firstValue([payment], ["created_at", "createdAt", "date"])),
-          firstValue([payment], ["plan_months", "months", "plan"], "—"),
-          firstValue([payment], ["amount", "amount_bdt"], "—"),
-          firstValue([payment], ["status", "payment_status"], "Pending")
-        ];
-        for (const value of values) {
-          const cell = document.createElement("td");
-          cell.textContent = String(value);
-          row.appendChild(cell);
-        }
-        body.appendChild(row);
-      }
-    } else {
-      body.innerHTML = '<tr><td colspan="4">No payment requests found.</td></tr>';
-    }
-  } else {
-    body.innerHTML = '<tr><td colspan="4">Could not load payment requests.</td></tr>';
-  }
-
   $("loginCard").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
-  openEbox(user,subscription);
+  openEbox(user);
 }
+
+function webDevice(){
+ const key='ebox_web_device_v1';
+ let id=localStorage.getItem(key);
+ if(!id){
+   const random=crypto.getRandomValues(new Uint8Array(16));
+   id='web_'+Array.from(random,b=>b.toString(16).padStart(2,'0')).join('');
+   localStorage.setItem(key,id);
+ }
+ return {device_id:id,device_type:'Web',device_name:'Ebox Web',device_model:'Web browser',os_version:navigator.userAgentData?.platform||navigator.platform||'Web',browser:(navigator.userAgent.match(/Edg|Firefox|Chrome|Safari|Opera/i)||['Browser'])[0]};
+}
+
+let registering=false;
+function chooseMode(on){
+ registering=on;clearMessage();
+ $('sharedNote').textContent=on?'One free account for Ebox on Android and the web. Already use the app? Log in instead.':'Use the same username and password you use in the Ebox Android app.';
+ $('heading').textContent=on?'Create a free account':'Welcome back';
+ $('loginButton').textContent=on?'Create account':'Login';
+ $('switchMode').textContent=on?'Already registered? Log in':'Create free account';
+ $('confirmBox').hidden=!on;
+ $('confirmPassword').required=on;
+ $('confirmPassword').value='';
+ $('password').value='';
+ $('password').autocomplete=on?'new-password':'current-password';
+}
+$('switchMode').onclick=()=>{chooseMode(!registering);history.replaceState(null,'',registering?'#register':'#login')};
+chooseMode(location.hash==='#register');
 
 $("loginForm").addEventListener("submit", async event => {
   event.preventDefault();
   clearMessage();
 
   const button = $("loginButton");
-  button.disabled = true;
+  button.disabled = true;$('switchMode').disabled=true;
 
   try {
-    const result = await api("/login", "POST", {
-      username: $("username").value.trim(),
-      password: $("password").value
-    });
-
-    if (!result.token) throw new Error("The server did not return a login token.");
+    const credentials={...webDevice(),username:$('username').value.trim(),password:$('password').value};
+    if(!credentials.username)return showMessage('Enter a username.');
+    if(registering&&credentials.password!==$('confirmPassword').value)return showMessage('Passwords do not match.');
+    let result;
+    if(registering){
+      result=await api('/register','POST',credentials);
+      if(result.error||result.success===false||result.ok===false)throw Error(result.error||result.message||'Registration failed.');
+      chooseMode(false);history.replaceState(null,'','#login');
+      if(!result.token){
+        try{result=await api('/login','POST',credentials)}
+        catch{return showMessage('Registration submitted. Please log in to continue.')}
+      }
+    }else result=await api('/login','POST',credentials);
+    if(result.success===false||result.ok===false)throw Error(result.error||result.message||'Login failed.');
+    if (typeof result.token!=='string'||!result.token.trim()) throw new Error("The server did not return a login token.");
 
     token = result.token;
     localStorage.setItem("ebox_token", token);
-    $("password").value = "";
+    $("password").value = "";$("confirmPassword").value="";
     await loadDashboard();
     showMessage("Login successful.", true);
   } catch (error) {
     showLogin();
     showMessage(error.message || "Login failed. Check your username and password.");
   } finally {
-    button.disabled = false;
+    button.disabled = false;$('switchMode').disabled=false;
   }
 });
 
@@ -558,6 +523,7 @@ $("refreshButton").addEventListener("click", async () => {
 
 $("logoutButton").addEventListener("click", () => {
   showLogin();
+  chooseMode(false);history.replaceState(null,"","#login");
   clearMessage();
   showMessage("You have logged out.", true);
 });
