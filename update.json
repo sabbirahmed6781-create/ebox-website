@@ -1,14 +1,11 @@
 {
-  "latestVersion": "2.0.0",
-  "versionCode": 8,
-  "apkUrl": "https://github.com/sabbirahmed6781-create/ebox-website/releases/latest/download/app-release.apk",
-  "forceUpdate": false,
+  "latestVersion": "2.2.2",
+  "versionCode": 13,
+  "apkUrl": "https://github.com/sabbirahmed6781-create/ebox-website/releases/download/v2.2.2/app-release.apk",
+  "forceUpdate": true,
   "releaseNotes": [
-    "New Premium Home Interface",
-    "Updated BDIX Live TV Channels",
-    "Advanced Video Player with Gesture Controls",
-    "Premium Movies and Series",
-    "Live Cricket and Football Scores",
-    "Automatic Live Channel Matching"
+    "Ad-free Ebox player with fullscreen and gesture controls",
+    "Browse movies and series with posters",
+    "Continue watching and automatically play the next episode"
   ]
 }
