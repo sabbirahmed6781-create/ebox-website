@@ -246,7 +246,35 @@ function notice(title,msg,download=false){
 q('dialog h2').textContent=title;q('dialog p').textContent=msg;q('dialog a').hidden=!download;q('dialog a').href='https://github.com/sabbirahmed6781-create/ebox-website/releases/latest/download/app-release.apk';dialog.showModal()}
 q('dialog button').onclick=()=>dialog.close();
 q('#bell').onclick=()=>notice('Free access','Live TV and scores are free for all signed-in users.');
-const cinema=window.eboxCinema({root,nav,page,token,name});
+const cinema=(()=>{ // EBOX_ACCOUNT_GALLERY_V2
+ let frame=null;
+ function leave(){
+   if(frame){frame.remove();frame=null;}
+   nav[2].classList.remove('on');nav[3].classList.remove('on');
+ }
+ function browse(type){
+   if(!['movies','series'].includes(type))return;
+   leave();
+   nav.forEach((button,i)=>button.classList.toggle('on',i===(type==='movies'?2:3)));
+   page.hidden=false;document.body.classList.remove('profile');
+   const box=document.createElement('iframe');
+   frame=box;
+   box.title=type==='movies'?'Ebox Movies':'Ebox Series';
+   box.allow='autoplay; fullscreen; picture-in-picture';box.allowFullscreen=true;
+   box.style.cssText='display:block;width:100%;height:calc(100vh - 84px);height:calc(100dvh - 84px);min-height:320px;border:0;background:#071321';
+   box.onload=()=>{
+     if(frame!==box)return;
+     const doc=box.contentDocument;
+     if(!doc||!doc.body)return;
+     doc.querySelector('body > a')?.remove();
+     doc.body.style.padding='10px 4vw';
+     const h=doc.querySelector('h1');if(h)h.style.fontSize='28px';
+   };
+   box.src='/ebox-media?dashboard=1#'+type;
+   page.replaceChildren(box);scrollTo(0,0);
+ }
+ return {browse,leave};
+})();
 function catalog(t){mode=t;cinema.browse(t)}
 nav[2].onclick=()=>catalog('movies');nav[3].onclick=()=>catalog('series');
 let source='bdix',channels=[],fav=new Set(),games=[],mode='home',timer,loading=true;
@@ -320,7 +348,7 @@ getEboxList().then(data=>{channels=data.items;source=data.id;}).catch(()=>{}).fi
 }
 </script>
 
-<script src="/cinema/view.js"></script>
+
 <main>
   <section class="card" id="loginCard">
     <span style="color:#04eef2;font-weight:bold">EBOX　/　FREE ACCESS</span>
